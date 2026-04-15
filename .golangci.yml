@@ -1,0 +1,25 @@
+version: "2"
+linters:
+  enable:
+    - errcheck
+    - govet
+    - staticcheck
+    - unused
+    - ineffassign
+    - gocritic
+    - gosec
+    - prealloc
+    - misspell
+    - revive
+    - unparam
+    - errname
+    - errorlint
+    - wrapcheck
+formatters:
+  enable:
+    - gofmt
+    - goimports
+  settings:
+    goimports:
+      local-prefixes:
+        - github.com/pr0ton11/jmap-go
