@@ -1,5 +1,10 @@
 # jmap-go
 
+[![CI](https://github.com/pr0ton11/jmap-go/actions/workflows/ci.yml/badge.svg)](https://github.com/pr0ton11/jmap-go/actions/workflows/ci.yml)
+[![Go Reference](https://pkg.go.dev/badge/github.com/pr0ton11/jmap-go.svg)](https://pkg.go.dev/github.com/pr0ton11/jmap-go)
+[![Go Version](https://img.shields.io/github/go-mod/go-version/pr0ton11/jmap-go)](https://go.dev/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 Go client library implementing all 13 JMAP specifications from
 [jmap.io](https://jmap.io/spec.html). Uses Go generics for type-safe
 method invocations instead of global registries.
