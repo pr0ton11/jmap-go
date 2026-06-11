@@ -14,7 +14,7 @@ jobs:
 
       - uses: actions/setup-go@v5
         with:
-          go-version: "1.26"
+          go-version: "1.26.4"
 
       - name: Build
         run: go build ./...
@@ -27,6 +27,18 @@ jobs:
 
       - name: Test
         run: go test -race -count=1 ./...
+
+      - name: Coverage
+        run: |
+          go test -coverprofile=coverage.out ./...
+          coverage="$(go tool cover -func=coverage.out | awk '/^total:/ { gsub(/%/, "", $3); print $3 }')"
+          awk -v coverage="$coverage" 'BEGIN {
+            if (coverage < 80.0) {
+              printf("coverage %.1f%% is below 80.0%%\n", coverage)
+              exit 1
+            }
+            printf("coverage %.1f%% meets 80.0%% threshold\n", coverage)
+          }'
 
       - name: Install lint tools
         run: go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@latest

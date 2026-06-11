@@ -27,6 +27,7 @@ method invocations instead of global registries.
 | RFC 9553 | JSContact | `contacts/` |
 | draft-ietf-jmap-calendars-26 | JMAP Calendars | `calendar/` |
 | draft-ietf-calext-jscalendarbis-15 | JSCalendar | `calendar/` |
+| Stalwart | Management schema (`urn:stalwart:jmap`) | `stalwart/` |
 
 ## Installation
 
@@ -42,6 +43,7 @@ import (
     "github.com/pr0ton11/jmap-go/mail"
     "github.com/pr0ton11/jmap-go/contacts"
     "github.com/pr0ton11/jmap-go/calendar"
+    "github.com/pr0ton11/jmap-go/stalwart"
 )
 ```
 
@@ -62,6 +64,9 @@ jmap.RegisterAll()
 mail.Register()
 contacts.Register()
 calendar.Register()
+
+// Register Stalwart management object methods as needed
+stalwart.RegisterTypes("Account", "Domain")
 ```
 
 ### Create a client
@@ -186,34 +191,76 @@ if err != nil {
 defer reader.Close()
 ```
 
+### Stalwart management objects
+
+Stalwart exposes management and configuration objects through the
+`urn:stalwart:jmap` capability. Object method names use an `x:` prefix on
+the wire, for example `x:Domain/get`.
+
+```go
+stalwart.RegisterTypes("Domain")
+
+req := &jmap.Request{}
+jmap.Invoke[*stalwart.Get, *stalwart.GetResponse](req,
+    stalwart.NewGet("Domain", "example.com"))
+
+resp, err := client.Do(req)
+if err != nil {
+    log.Fatal(err)
+}
+
+domains, err := jmap.GetInvocation[*stalwart.GetResponse](resp, 0)
+if err != nil {
+    log.Fatal(err)
+}
+
+for _, domain := range domains.List {
+    fmt.Println((*domain)["name"])
+}
+```
+
 ### WebSocket transport
 
 ```go
-ws, err := jmap.NewWebSocketClient(client, nil)
-if err != nil {
+ctx := context.Background()
+
+ws := &jmap.WebSocketClient{
+    Client: client,
+    PushHandler: func(change *jmap.StateChange) {
+        fmt.Printf("State change: %+v\n", change)
+    },
+}
+if err := ws.Connect(ctx); err != nil {
     log.Fatal(err)
 }
 defer ws.Close()
 
 // Send a request over WebSocket
-resp, err := ws.Do(req)
+resp, err := ws.Do(ctx, req)
 if err != nil {
     log.Fatal(err)
 }
 
 // Enable push notifications
-err = ws.EnablePush(&jmap.WebSocketPushEnable{
-    DataTypes: []string{"Email", "Mailbox"},
-})
+err = ws.EnablePush(ctx, []jmap.EventType{"Email", "Mailbox"}, "")
+if err != nil {
+    log.Fatal(err)
+}
 ```
 
 ### EventSource push
 
 ```go
-es := jmap.NewEventSource(client, []string{"Email", "Mailbox"}, true, 0)
-
-for event := range es.Events() {
-    fmt.Printf("State change: %+v\n", event)
+es := &jmap.EventSource{
+    Client:          client,
+    Events:          []jmap.EventType{"Email", "Mailbox"},
+    CloseAfterState: true,
+    Handler: func(change *jmap.StateChange) {
+        fmt.Printf("State change: %+v\n", change)
+    },
+}
+if err := es.Listen(); err != nil {
+    log.Fatal(err)
 }
 ```
 

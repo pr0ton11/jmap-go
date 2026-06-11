@@ -1,6 +1,6 @@
 module github.com/pr0ton11/jmap-go
 
-go 1.26
+go 1.26.4
 
 require (
 	github.com/coder/websocket v1.8.14
